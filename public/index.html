@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Puppeteer Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .status-panel {
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .command-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .command-input {
+            display: flex;
+            gap: 10px;
+        }
+        .command-input input {
+            flex: 1;
+            padding: 8px;
+        }
+        .command-input button {
+            padding: 8px 16px;
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .results {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            min-height: 200px;
+            background-color: #f9f9f9;
+            overflow-y: auto;
+        }
+        .command-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .preset-button {
+            padding: 5px 10px;
+            background-color: #eee;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MCP Puppeteer Control</h1>
+
+        <div class="status-panel">
+            <h3>Browser Status</h3>
+            <div id="status">Checking browser status...</div>
+        </div>
+
+        <div class="command-panel">
+            <h3>Command Control</h3>
+            <div class="command-input">
+                <input id="commandInput" type="text" placeholder="Enter command (e.g., navigate to google.com)">
+                <button id="sendButton">Send</button>
+            </div>
+
+            <div class="command-presets">
+                <button class="preset-button" data-command="navigate" data-url="https://www.google.com">Go to Google</button>
+                <button class="preset-button" data-command="navigate" data-url="https://www.github.com">Go to GitHub</button>
+                <button class="preset-button" data-command="screenshot" data-name="screenshot">Take Screenshot</button>
+            </div>
+
+            <h3>Results</h3>
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusEl = document.getElementById('status');
+            const commandInput = document.getElementById('commandInput');
+            const sendButton = document.getElementById('sendButton');
+            const resultsEl = document.getElementById('results');
+            const presetButtons = document.querySelectorAll('.preset-button');
+
+            // Check browser status
+            function checkStatus() {
+                fetch('/api/status')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'online') {
+                            statusEl.innerHTML = `
+                                <p><strong>Status:</strong> Online</p>
+                                <p><strong>Current URL:</strong> ${data.currentUrl}</p>
+                                <p><strong>Page Title:</strong> ${data.currentTitle}</p>
+                            `;
+                        } else {
+                            statusEl.innerHTML = `<p><strong>Status:</strong> ${data.status}</p>`;
+                            if (data.error) {
+                                statusEl.innerHTML += `<p><strong>Error:</strong> ${data.error}</p>`;
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        statusEl.innerHTML = `<p><strong>Status:</strong> Error connecting to server</p>`;
+                        console.error('Error checking status:', error);
+                    });
+            }
+
+            // Send command to the API
+            function sendCommand(commandData) {
+                fetch('/api/command', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(commandData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    const resultItem = document.createElement('div');
+                    resultItem.innerHTML = `
+                        <p><strong>Command:</strong> ${JSON.stringify(commandData)}</p>
+                        <p><strong>Result:</strong> ${data.success ? 'Success' : 'Failed'}</p>
+                        <p>${data.message || data.error || ''}</p>
+                        <hr>
+                    `;
+                    resultsEl.prepend(resultItem);
+
+                    // Update status after command execution
+                    setTimeout(checkStatus, 1000);
+                })
+                .catch(error => {
+                    const resultItem = document.createElement('div');
+                    resultItem.innerHTML = `
+                        <p><strong>Command:</strong> ${JSON.stringify(commandData)}</p>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <hr>
+                    `;
+                    resultsEl.prepend(resultItem);
+                });
+            }
+
+            // Handle send button click
+            sendButton.addEventListener('click', function() {
+                const commandText = commandInput.value.trim();
+                if (!commandText) return;
+
+                // Here we would parse the natural language command
+                // For simplicity, just sending as a raw command
+                const commandData = {
+                    action: 'text_command',
+                    text: commandText
+                };
+
+                sendCommand(commandData);
+                commandInput.value = '';
+            });
+
+            // Handle preset buttons
+            presetButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const command = this.getAttribute('data-command');
+                    let commandData = { action: command };
+
+                    // Add additional parameters based on command type
+                    if (command === 'navigate') {
+                        commandData.url = this.getAttribute('data-url');
+                    } else if (command === 'screenshot') {
+                        commandData.name = this.getAttribute('data-name');
+                    }
+
+                    sendCommand(commandData);
+                });
+            });
+
+            // Enter key to send command
+            commandInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendButton.click();
+                }
+            });
+
+            // Initial status check
+            checkStatus();
+
+            // Periodic status updates
+            setInterval(checkStatus, 5000);
+        });
+    </script>
+</body>
+</html>

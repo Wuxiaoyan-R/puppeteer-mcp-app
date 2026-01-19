@@ -1,0 +1,32 @@
+{
+  "name": "puppeteer-mcp-app",
+  "version": "1.0.0",
+  "description": "ModelContextProtocol integrator for Puppeteer",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "jest",
+    "demo": "node demo.js",
+    "run-mcp": "node run-mcp.js"
+  },
+  "keywords": [
+    "mcp",
+    "puppeteer",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^10.0.0",
+    "puppeteer": "^19.11.1"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0",
+    "nodemon": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
